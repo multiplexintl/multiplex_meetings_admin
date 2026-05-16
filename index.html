@@ -456,9 +456,10 @@
     try {
       const snap = await getDoc(doc(db, 'admins', uid));
       if (snap.exists()) {
-        GITHUB_TOKEN = snap.data()?.githubPat || '';
+        const d = snap.data();
+        GITHUB_TOKEN = d?.githubPat || d?.githubpat || '';
         if (GITHUB_TOKEN) log('GitHub PAT loaded from Firestore');
-        else log('Warning: admins doc exists but githubPat field missing');
+        else log('Warning: admins doc exists but githubPat field missing or empty');
       } else {
         log('Warning: no admins doc found for this user — update checks disabled');
       }
