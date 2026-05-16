@@ -59,6 +59,10 @@
     .badge-online { background: rgba(0,200,150,0.15); color: #00c896; }
     .badge-offline { background: rgba(255,82,82,0.15); color: #ff5252; }
     .badge-updating { background: rgba(0,153,255,0.15); color: #0099ff; }
+    .badge-debug { background: rgba(255,170,51,0.15); color: #ffaa33; }
+    .badge-release { background: rgba(74,100,120,0.2); color: #8ea8bf; }
+    .badge-staging { background: rgba(0,153,255,0.15); color: #0099ff; }
+    .badge-prod { background: rgba(0,200,150,0.12); color: #00c896; }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
     .meta-item { display: flex; flex-direction: column; gap: 2px; }
@@ -73,15 +77,32 @@
     .update-msg { font-size: 11px; color: #8ea8bf; margin-top: 6px; display: none; }
     .empty { text-align: center; padding: 60px 20px; color: #4a6478; }
     .empty h3 { font-size: 18px; margin-bottom: 8px; }
-    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
     .modal-overlay.show { display: flex; }
-    .modal { background: #12263a; border-radius: 14px; padding: 24px; width: 420px; max-width: 95vw; border: 1px solid #1f3d55; }
-    .modal h2 { font-size: 16px; margin-bottom: 16px; color: #00d4ff; }
+    .modal { background: #12263a; border-radius: 14px; width: 620px; max-width: 100%; max-height: 90vh; display: flex; flex-direction: column; border: 1px solid #1f3d55; }
+    .modal-header { padding: 20px 24px 0; }
+    .modal-header h2 { font-size: 16px; color: #00d4ff; margin-bottom: 14px; }
+    .modal-tabs { display: flex; gap: 4px; border-bottom: 1px solid #1a3347; padding: 0 24px; }
+    .tab-btn { padding: 8px 14px; background: none; border: none; color: #8ea8bf; font-size: 12px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s; }
+    .tab-btn.active { color: #00d4ff; border-bottom-color: #00d4ff; }
+    .tab-btn:hover:not(.active) { color: #e0eaf5; }
+    .modal-body { padding: 18px 24px; overflow-y: auto; flex: 1; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
     .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 12px; color: #8ea8bf; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.8px; }
-    .form-group input, .form-group select { width: 100%; padding: 9px 12px; background: #0d1b2a; border: 1px solid #1a3347; border-radius: 8px; color: #e0eaf5; font-size: 14px; }
+    .form-group label { display: block; font-size: 11px; color: #8ea8bf; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.8px; }
+    .form-group input, .form-group select { width: 100%; padding: 8px 12px; background: #0d1b2a; border: 1px solid #1a3347; border-radius: 8px; color: #e0eaf5; font-size: 13px; }
     .form-group input:focus, .form-group select:focus { outline: none; border-color: #00d4ff; }
-    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .section-title { font-size: 11px; font-weight: 700; color: #4a6478; text-transform: uppercase; letter-spacing: 1px; margin: 16px 0 10px; border-top: 1px solid #1a3347; padding-top: 14px; }
+    .section-title:first-child { margin-top: 0; border-top: none; padding-top: 0; }
+    .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .check-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: #0d1b2a; border-radius: 6px; border: 1px solid #1a3347; cursor: pointer; font-size: 12px; }
+    .check-item input[type=checkbox] { accent-color: #00d4ff; width: 14px; height: 14px; cursor: pointer; }
+    .day-grid { display: flex; gap: 6px; flex-wrap: wrap; }
+    .day-btn { padding: 6px 10px; background: #0d1b2a; border: 1px solid #1a3347; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; color: #8ea8bf; transition: all 0.15s; }
+    .day-btn.selected { background: rgba(0,212,255,0.15); border-color: #00d4ff; color: #00d4ff; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; padding: 14px 24px; border-top: 1px solid #1a3347; }
     .last-seen { font-size: 11px; color: #4a6478; margin-top: 8px; }
     .version-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: rgba(0,212,255,0.1); color: #00d4ff; }
     .version-tag.outdated { background: rgba(255,170,51,0.1); color: #ffaa33; }
@@ -132,8 +153,7 @@
       <button class="btn btn-ghost" onclick="pingAll()">📡 Ping All</button>
       <button class="btn btn-ghost" onclick="openSettingsModal(null)">⚙ Push Settings to All</button>
       <button class="btn btn-ghost" onclick="refreshDevices()">↻ Refresh</button>
-      <button class="btn btn-ghost" onclick="clearPat()" title="Clear stored GitHub token">🔑 Clear PAT</button>
-      <span id="latest-version" style="font-size:12px;color:#8ea8bf;margin-left:8px;">Latest: checking...</span>
+<span id="latest-version" style="font-size:12px;color:#8ea8bf;margin-left:8px;">Latest: checking...</span>
     </div>
 
     <div class="grid" id="device-grid">
@@ -145,44 +165,193 @@
 <!-- Settings Modal -->
 <div class="modal-overlay" id="settings-modal">
   <div class="modal">
-    <h2>⚙ Push Settings</h2>
+    <div class="modal-header">
+      <h2 id="settings-modal-title">⚙ Push Settings</h2>
+    </div>
     <input type="hidden" id="settings-room-id">
-    <div class="form-group">
-      <label>Theme</label>
-      <select id="s-theme">
-        <option value="">— no change —</option>
-        <option value="dark">Dark</option>
-        <option value="light">Light</option>
-      </select>
+
+    <div class="modal-tabs">
+      <button class="tab-btn active" onclick="switchTab('display')">Display</button>
+      <button class="tab-btn" onclick="switchTab('video')">Video</button>
+      <button class="tab-btn" onclick="switchTab('news')">News</button>
+      <button class="tab-btn" onclick="switchTab('power')">Power</button>
     </div>
-    <div class="form-group">
-      <label>Kiosk Mode</label>
-      <select id="s-kiosk">
-        <option value="">— no change —</option>
-        <option value="true">Enable</option>
-        <option value="false">Disable</option>
-      </select>
-    </div>
-    <div class="form-group">
-      <label>Video Screensaver</label>
-      <select id="s-video">
-        <option value="">— no change —</option>
-        <option value="true">Enable</option>
-        <option value="false">Disable</option>
-      </select>
-    </div>
-    <div class="form-group">
-      <label>News Screensaver</label>
-      <select id="s-news">
-        <option value="">— no change —</option>
-        <option value="true">Enable</option>
-        <option value="false">Disable</option>
-      </select>
-    </div>
-    <div class="form-group">
-      <label>Panel Idle (minutes, blank = no change)</label>
-      <input type="number" id="s-idle" min="1" max="30" placeholder="e.g. 5">
-    </div>
+
+    <div class="modal-body">
+
+      <!-- ── Display tab ── -->
+      <div class="tab-panel active" id="tab-display">
+        <div class="form-group">
+          <label>Theme</label>
+          <select id="s-theme">
+            <option value="">— no change —</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Panel Idle</label>
+          <select id="s-panel-idle-enabled">
+            <option value="">— no change —</option>
+            <option value="true">Enabled</option>
+            <option value="false">Disabled</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Panel Idle Timeout (minutes)</label>
+          <input type="number" id="s-panel-idle-minutes" min="1" max="60" placeholder="blank = no change">
+        </div>
+      </div>
+
+      <!-- ── Video tab ── -->
+      <div class="tab-panel" id="tab-video">
+        <div class="form-group">
+          <label>Video Screensaver</label>
+          <select id="s-video-enabled">
+            <option value="">— no change —</option>
+            <option value="true">Enabled</option>
+            <option value="false">Disabled</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Start Delay (seconds)</label>
+          <input type="number" id="s-video-delay" min="5" max="300" placeholder="blank = no change">
+        </div>
+        <div class="form-group">
+          <label>Sound</label>
+          <select id="s-video-sound">
+            <option value="">— no change —</option>
+            <option value="true">On</option>
+            <option value="false">Off</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Pause on Touch</label>
+          <select id="s-video-pause-touch">
+            <option value="">— no change —</option>
+            <option value="true">Yes</option>
+            <option value="false">No</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ── News tab ── -->
+      <div class="tab-panel" id="tab-news">
+        <div class="form-group">
+          <label>News Screensaver</label>
+          <select id="s-news-enabled">
+            <option value="">— no change —</option>
+            <option value="true">Enabled</option>
+            <option value="false">Disabled</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Idle Delay (min)</label>
+            <input type="number" id="s-news-idle-delay" min="1" max="60" placeholder="blank = no change">
+          </div>
+          <div class="form-group">
+            <label>Refresh Interval (min)</label>
+            <input type="number" id="s-news-refresh" min="5" max="120" placeholder="blank = no change">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Scroll Speed (px/s)</label>
+            <input type="number" id="s-news-scroll-speed" min="10" max="120" placeholder="blank = no change">
+          </div>
+          <div class="form-group">
+            <label>Show Images</label>
+            <select id="s-news-show-images">
+              <option value="">— no change —</option>
+              <option value="true">Yes</option>
+              <option value="false">No</option>
+            </select>
+          </div>
+        </div>
+        <div class="section-title">Regions</div>
+        <div class="check-grid" id="s-news-regions">
+          <label class="check-item"><input type="checkbox" value="uae"> UAE</label>
+          <label class="check-item"><input type="checkbox" value="international"> International</label>
+        </div>
+        <div class="section-title">Feeds</div>
+        <div class="check-grid" id="s-news-feeds">
+          <label class="check-item"><input type="checkbox" value="Gulf News"> Gulf News</label>
+          <label class="check-item"><input type="checkbox" value="Gulf News World"> Gulf News World</label>
+          <label class="check-item"><input type="checkbox" value="Khaleej Times"> Khaleej Times</label>
+          <label class="check-item"><input type="checkbox" value="Al Jazeera"> Al Jazeera</label>
+          <label class="check-item"><input type="checkbox" value="BBC World"> BBC World</label>
+          <label class="check-item"><input type="checkbox" value="Reuters"> Reuters</label>
+        </div>
+        <div style="font-size:11px;color:#4a6478;margin-top:8px;">Leave all unchecked = no change to feeds/regions</div>
+      </div>
+
+      <!-- ── Power tab ── -->
+      <div class="tab-panel" id="tab-power">
+        <div class="form-group">
+          <label>Power Schedule</label>
+          <select id="s-power-enabled">
+            <option value="">— no change —</option>
+            <option value="true">Enabled</option>
+            <option value="false">Disabled</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Office Start</label>
+            <input type="time" id="s-power-start">
+          </div>
+          <div class="form-group">
+            <label>Office End</label>
+            <input type="time" id="s-power-end">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Working Days</label>
+          <div class="day-grid" id="s-power-days">
+            <button type="button" class="day-btn" data-day="1">Mon</button>
+            <button type="button" class="day-btn" data-day="2">Tue</button>
+            <button type="button" class="day-btn" data-day="3">Wed</button>
+            <button type="button" class="day-btn" data-day="4">Thu</button>
+            <button type="button" class="day-btn" data-day="5">Fri</button>
+            <button type="button" class="day-btn" data-day="6">Sat</button>
+            <button type="button" class="day-btn" data-day="7">Sun</button>
+          </div>
+          <div style="font-size:11px;color:#4a6478;margin-top:6px;">No days selected = no change</div>
+        </div>
+        <div class="form-group">
+          <label>Wake for Weekend Meetings</label>
+          <select id="s-power-wake-weekend">
+            <option value="">— no change —</option>
+            <option value="true">Yes</option>
+            <option value="false">No</option>
+          </select>
+        </div>
+        <div class="section-title">Grace Periods (minutes)</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Before Meeting</label>
+            <input type="number" id="s-power-grace-before" min="0" max="60" placeholder="blank = no change">
+          </div>
+          <div class="form-group">
+            <label>After Meeting</label>
+            <input type="number" id="s-power-grace-after" min="0" max="60" placeholder="blank = no change">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Before Sleep</label>
+            <input type="number" id="s-power-grace-sleep" min="0" max="30" placeholder="blank = no change">
+          </div>
+          <div class="form-group">
+            <label>Manual Wake</label>
+            <input type="number" id="s-power-grace-manual" min="0" max="30" placeholder="blank = no change">
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /modal-body -->
+
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeSettingsModal()">Cancel</button>
       <button class="btn btn-primary" onclick="pushSettings()">Push Settings</button>
@@ -197,7 +366,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
-  import { getFirestore, collection, doc, onSnapshot, setDoc, serverTimestamp }
+  import { getFirestore, collection, doc, getDoc, onSnapshot, setDoc, serverTimestamp }
     from "https://www.gstatic.com/firebasejs/11.7.1/firebase-firestore.js";
 
   // ── Firebase config ───────────────────────────────────────────
@@ -215,9 +384,14 @@
   // ── State ─────────────────────────────────────────────────────
   let devices = {};
   let latestVersion = null;
+  // prod asset
   let latestAssetId = null;
   let latestDownloadUrl = null;
+  // staging asset
+  let latestStagingAssetId = null;
+  let latestStagingDownloadUrl = null;
   let devicesUnsub = null;
+  let GITHUB_TOKEN = '';
 
   // ── Auth ──────────────────────────────────────────────────────
   window.doLogin = async () => {
@@ -239,6 +413,7 @@
 
   window.doSignOut = async () => {
     if (devicesUnsub) { devicesUnsub(); devicesUnsub = null; }
+    GITHUB_TOKEN = '';
     await signOut(auth);
   };
 
@@ -261,11 +436,12 @@
     }
   }
 
-  onAuthStateChanged(auth, user => {
+  onAuthStateChanged(auth, async user => {
     if (user) {
       document.getElementById('login-page').style.display = 'none';
       document.getElementById('dashboard').style.display = 'block';
       document.getElementById('user-email').textContent = user.email;
+      await loadPatFromFirestore(user.uid);
       startDashboard();
     } else {
       document.getElementById('login-page').style.display = 'flex';
@@ -275,6 +451,21 @@
       devices = {};
     }
   });
+
+  async function loadPatFromFirestore(uid) {
+    try {
+      const snap = await getDoc(doc(db, 'admins', uid));
+      if (snap.exists()) {
+        GITHUB_TOKEN = snap.data()?.githubPat || '';
+        if (GITHUB_TOKEN) log('GitHub PAT loaded from Firestore');
+        else log('Warning: admins doc exists but githubPat field missing');
+      } else {
+        log('Warning: no admins doc found for this user — update checks disabled');
+      }
+    } catch (e) {
+      log(`Failed to load PAT from Firestore: ${e.message}`);
+    }
+  }
 
   function startDashboard() {
     fetchLatestRelease();
@@ -293,38 +484,29 @@
   }
 
   // ── GitHub latest release check ───────────────────────────────
-  let GITHUB_TOKEN = localStorage.getItem('gh_pat') || '';
-
-  function ensureToken() {
-    if (GITHUB_TOKEN) return true;
-    const t = prompt('Enter GitHub Personal Access Token (stored in browser localStorage only):');
-    if (!t) return false;
-    GITHUB_TOKEN = t.trim();
-    localStorage.setItem('gh_pat', GITHUB_TOKEN);
-    return true;
-  }
-
   async function fetchLatestRelease() {
-    if (!ensureToken()) { log('GitHub PAT required for update checks'); return; }
+    if (!GITHUB_TOKEN) { log('GitHub PAT not loaded — update checks disabled'); return; }
     try {
       const res = await fetch('https://api.github.com/repos/multiplexintl/multiplex_meeting/releases/latest', {
         headers: { 'Authorization': `Bearer ${GITHUB_TOKEN}`, 'Accept': 'application/vnd.github+json' }
       });
       if (res.status === 401) {
-        localStorage.removeItem('gh_pat');
         GITHUB_TOKEN = '';
-        log('GitHub PAT invalid — cleared. Click Refresh to re-enter.');
+        log('GitHub PAT invalid — check admins Firestore doc');
         return;
       }
       const data = await res.json();
       latestVersion = data.tag_name?.replace(/^v/, '') || null;
-      const apkAsset = data.assets?.find(a => a.name.endsWith('.apk'));
-      if (apkAsset) {
-        latestAssetId = apkAsset.id;
-        latestDownloadUrl = apkAsset.url;
-      }
-      document.getElementById('latest-version').textContent = `Latest: v${latestVersion || '?'}`;
-      log(`GitHub latest: v${latestVersion}`);
+      const assets = data.assets || [];
+      // prod: APK without -staging suffix
+      const prodAsset = assets.find(a => a.name.endsWith('.apk') && !a.name.includes('-staging'));
+      // staging: APK with -staging suffix
+      const stagingAsset = assets.find(a => a.name.includes('-staging') && a.name.endsWith('.apk'));
+      if (prodAsset) { latestAssetId = prodAsset.id; latestDownloadUrl = prodAsset.url; }
+      if (stagingAsset) { latestStagingAssetId = stagingAsset.id; latestStagingDownloadUrl = stagingAsset.url; }
+      const stagingTag = stagingAsset ? ' + staging' : '';
+      document.getElementById('latest-version').textContent = `Latest: v${latestVersion || '?'}${stagingTag}`;
+      log(`GitHub latest: v${latestVersion} — prod:${!!prodAsset} staging:${!!stagingAsset}`);
       renderAll();
     } catch (e) {
       log(`GitHub check failed: ${e.message}`);
@@ -343,7 +525,7 @@
 
     const online = list.filter(isOnline);
     const offline = list.filter(d => !isOnline(d));
-    const outdated = list.filter(d => isOnline(d) && latestVersion && d.appVersion !== latestVersion);
+    const outdated = list.filter(d => isOnline(d) && latestVersion && d.appVersion !== latestVersion && assetForDevice(d).url);
 
     updateStats(list.length, online.length, offline.length, outdated.length);
     grid.innerHTML = list.map(renderCard).join('');
@@ -375,6 +557,18 @@
         ? `<span class="badge badge-online"><span class="dot"></span>Online</span>`
         : `<span class="badge badge-offline"><span class="dot"></span>Offline</span>`;
 
+    const buildBadge = d.isDebug === true
+      ? `<span class="badge badge-debug">DEBUG</span>`
+      : d.isDebug === false
+        ? `<span class="badge badge-release">RELEASE</span>`
+        : '';
+    const isStaging = d.flavor === 'staging';
+    const flavorBadge = d.flavor
+      ? isStaging
+        ? `<span class="badge badge-staging">STAGING</span>`
+        : `<span class="badge badge-prod">PROD</span>`
+      : '';
+
     const versionOutdated = latestVersion && d.appVersion && d.appVersion !== latestVersion;
     const versionTag = d.appVersion
       ? `<span class="version-tag ${versionOutdated ? 'outdated' : ''}">v${escHtml(d.appVersion)}</span>`
@@ -386,6 +580,11 @@
 
     const battery = d.batteryLevel >= 0 ? `${d.batteryLevel}%` : '—';
     const batteryClass = d.batteryLevel < 20 ? 'warn' : 'ok';
+
+    const themeVal = d.theme ? escHtml(d.theme) : '—';
+    const videoVal = d.videoEnabled != null ? (d.videoEnabled ? 'On' : 'Off') : '—';
+    const newsVal  = d.newsEnabled  != null ? (d.newsEnabled  ? 'On' : 'Off') : '—';
+    const idleVal  = d.panelIdleMinutes != null ? `${d.panelIdleMinutes}min` : '—';
 
     const safeId = escHtml(d.id);
 
@@ -400,13 +599,17 @@
       <div class="card">
         <div class="card-header">
           <span class="room-name">${escHtml(d.roomName || d.id)}</span>
-          ${statusBadge}
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${flavorBadge}${buildBadge}${statusBadge}</div>
         </div>
         <div class="meta">
           <div class="meta-item"><span class="meta-key">Version</span><span class="meta-val">${versionTag}</span></div>
           <div class="meta-item"><span class="meta-key">Battery</span><span class="meta-val ${batteryClass}">${battery}</span></div>
           <div class="meta-item"><span class="meta-key">Screen</span><span class="meta-val">${d.isScreenOn ? 'On' : 'Off'}</span></div>
           <div class="meta-item"><span class="meta-key">SignalR</span><span class="meta-val ${d.isConnected ? 'ok' : 'warn'}">${d.isConnected ? 'Connected' : 'Disconnected'}</span></div>
+          <div class="meta-item"><span class="meta-key">Theme</span><span class="meta-val">${themeVal}</span></div>
+          <div class="meta-item"><span class="meta-key">Video</span><span class="meta-val">${videoVal}</span></div>
+          <div class="meta-item"><span class="meta-key">News</span><span class="meta-val">${newsVal}</span></div>
+          <div class="meta-item"><span class="meta-key">Panel Idle</span><span class="meta-val">${idleVal}</span></div>
         </div>
         ${progressHtml}
         <div class="card-actions">
@@ -437,28 +640,45 @@
     log(`Command '${payload.type}' sent to ${roomId}`);
   }
 
+  function assetForDevice(d) {
+    const isStaging = d?.flavor === 'staging';
+    if (isStaging) {
+      return { url: latestStagingDownloadUrl, id: latestStagingAssetId, label: 'staging' };
+    }
+    return { url: latestDownloadUrl, id: latestAssetId, label: 'prod' };
+  }
+
   window.pushUpdateRoom = async (roomId) => {
-    if (!latestDownloadUrl) { alert('No release found on GitHub. Check PAT and repo.'); return; }
-    if (!confirm(`Update ${roomId} to v${latestVersion}?`)) return;
+    const d = devices[roomId];
+    const asset = assetForDevice(d);
+    if (!asset.url) {
+      alert(`No ${asset.label} APK found in GitHub release v${latestVersion}. Run: make release-${asset.label === 'staging' ? 'staging' : 'all'}`);
+      return;
+    }
+    if (!confirm(`Update ${roomId} (${asset.label}) to v${latestVersion}?`)) return;
     await sendCommand(roomId, {
       type: 'ota_update',
       version: latestVersion,
-      downloadUrl: latestDownloadUrl,
-      assetId: latestAssetId,
+      downloadUrl: asset.url,
+      assetId: asset.id,
     });
   };
 
   window.pushUpdateAll = async () => {
-    if (!latestDownloadUrl) { alert('No release found on GitHub.'); return; }
+    if (!latestDownloadUrl && !latestStagingDownloadUrl) { alert('No release found on GitHub.'); return; }
     const onlineRooms = Object.values(devices).filter(isOnline);
     if (!onlineRooms.length) { alert('No online devices.'); return; }
-    if (!confirm(`Push v${latestVersion} to ALL ${onlineRooms.length} online device(s)?`)) return;
+    const prodCount = onlineRooms.filter(d => d.flavor !== 'staging').length;
+    const stagingCount = onlineRooms.filter(d => d.flavor === 'staging').length;
+    if (!confirm(`Push v${latestVersion} to ALL ${onlineRooms.length} online device(s)?\n(${prodCount} prod, ${stagingCount} staging — each gets its own APK)`)) return;
     for (const d of onlineRooms) {
+      const asset = assetForDevice(d);
+      if (!asset.url) { log(`Skipping ${d.id} — no ${asset.label} APK in release`); continue; }
       await sendCommand(d.id, {
         type: 'ota_update',
         version: latestVersion,
-        downloadUrl: latestDownloadUrl,
-        assetId: latestAssetId,
+        downloadUrl: asset.url,
+        assetId: asset.id,
       });
     }
     log(`Update pushed to ${onlineRooms.length} devices`);
@@ -474,41 +694,150 @@
   };
 
   window.refreshDevices = () => { fetchLatestRelease(); log('Refreshed'); };
-  window.clearPat = () => {
-    localStorage.removeItem('gh_pat');
-    GITHUB_TOKEN = '';
-    log('GitHub PAT cleared — will prompt on next update check');
-  };
 
   // ── Settings modal ────────────────────────────────────────────
+  window.switchTab = (name) => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelector(`.tab-btn[onclick="switchTab('${name}')"]`).classList.add('active');
+    document.getElementById(`tab-${name}`).classList.add('active');
+  };
+
   window.openSettingsModal = (roomId) => {
     document.getElementById('settings-room-id').value = roomId || '__all__';
+    const d = roomId ? devices[roomId] : null;
+
+    document.getElementById('settings-modal-title').textContent =
+      d ? `⚙ Settings — ${d.roomName || roomId}` : '⚙ Push Settings to All';
+
+    // ── Display pre-fill
+    document.getElementById('s-theme').value = d?.theme || '';
+    document.getElementById('s-panel-idle-enabled').value = d?.panelIdleEnabled != null ? String(d.panelIdleEnabled) : '';
+    document.getElementById('s-panel-idle-minutes').value = d?.panelIdleMinutes ?? '';
+
+    // ── Video pre-fill
+    document.getElementById('s-video-enabled').value = d?.videoEnabled != null ? String(d.videoEnabled) : '';
+    document.getElementById('s-video-delay').value = d?.videoDelaySeconds ?? '';
+    document.getElementById('s-video-sound').value = d?.videoSoundEnabled != null ? String(d.videoSoundEnabled) : '';
+    document.getElementById('s-video-pause-touch').value = d?.videoPauseOnTouch != null ? String(d.videoPauseOnTouch) : '';
+
+    // ── News pre-fill
+    document.getElementById('s-news-enabled').value = d?.newsEnabled != null ? String(d.newsEnabled) : '';
+    document.getElementById('s-news-idle-delay').value = d?.newsIdleDelayMinutes ?? '';
+    document.getElementById('s-news-refresh').value = d?.newsRefreshIntervalMinutes ?? '';
+    document.getElementById('s-news-scroll-speed').value = d?.newsScrollSpeed ?? '';
+    document.getElementById('s-news-show-images').value = d?.newsShowImages != null ? String(d.newsShowImages) : '';
+    document.querySelectorAll('#s-news-regions input').forEach(cb => {
+      cb.checked = d?.newsEnabledRegions ? d.newsEnabledRegions.includes(cb.value) : false;
+    });
+    document.querySelectorAll('#s-news-feeds input').forEach(cb => {
+      cb.checked = d?.newsEnabledFeeds ? d.newsEnabledFeeds.includes(cb.value) : false;
+    });
+
+    // ── Power pre-fill
+    document.getElementById('s-power-enabled').value = d?.powerEnabled != null ? String(d.powerEnabled) : '';
+    document.getElementById('s-power-start').value = d?.powerOfficeStartHour != null
+      ? `${String(d.powerOfficeStartHour).padStart(2,'0')}:${String(d.powerOfficeStartMinute ?? 0).padStart(2,'0')}` : '';
+    document.getElementById('s-power-end').value = d?.powerOfficeEndHour != null
+      ? `${String(d.powerOfficeEndHour).padStart(2,'0')}:${String(d.powerOfficeEndMinute ?? 0).padStart(2,'0')}` : '';
+    document.querySelectorAll('#s-power-days .day-btn').forEach(btn => {
+      const day = parseInt(btn.dataset.day);
+      btn.classList.toggle('selected', d?.powerWorkingDays ? d.powerWorkingDays.includes(day) : false);
+    });
+    document.getElementById('s-power-wake-weekend').value = d?.powerWakeForWeekendMeetings != null ? String(d.powerWakeForWeekendMeetings) : '';
+    document.getElementById('s-power-grace-before').value = d?.powerGraceMinutesBefore ?? '';
+    document.getElementById('s-power-grace-after').value = d?.powerGraceMinutesAfter ?? '';
+    document.getElementById('s-power-grace-sleep').value = d?.powerGraceMinutesBeforeSleep ?? '';
+    document.getElementById('s-power-grace-manual').value = d?.powerGraceMinutesManualWake ?? '';
+
+    switchTab('display');
     document.getElementById('settings-modal').classList.add('show');
   };
+
+  // Day toggle
+  document.querySelectorAll('#s-power-days .day-btn').forEach(btn => {
+    btn.addEventListener('click', () => btn.classList.toggle('selected'));
+  });
+
   window.closeSettingsModal = () => {
     document.getElementById('settings-modal').classList.remove('show');
   };
+
   window.pushSettings = async () => {
     const roomId = document.getElementById('settings-room-id').value;
     const settings = {};
+
+    // Display
     const theme = document.getElementById('s-theme').value;
-    const kiosk = document.getElementById('s-kiosk').value;
-    const video = document.getElementById('s-video').value;
-    const news = document.getElementById('s-news').value;
-    const idle = document.getElementById('s-idle').value;
+    const idleEnabled = document.getElementById('s-panel-idle-enabled').value;
+    const idleMin = document.getElementById('s-panel-idle-minutes').value;
     if (theme) settings.theme = theme;
-    if (kiosk) settings.kioskEnabled = kiosk === 'true';
-    if (video) settings.videoEnabled = video === 'true';
-    if (news) settings.newsEnabled = news === 'true';
-    if (idle) settings.panelIdleMinutes = parseInt(idle);
-    if (!Object.keys(settings).length) { alert('No settings selected.'); return; }
+    if (idleEnabled) settings.panelIdleEnabled = idleEnabled === 'true';
+    if (idleMin !== '') settings.panelIdleMinutes = parseInt(idleMin);
+
+    // Video
+    const vEnabled = document.getElementById('s-video-enabled').value;
+    const vDelay = document.getElementById('s-video-delay').value;
+    const vSound = document.getElementById('s-video-sound').value;
+    const vPause = document.getElementById('s-video-pause-touch').value;
+    if (vEnabled) settings.videoEnabled = vEnabled === 'true';
+    if (vDelay !== '') settings.videoDelaySeconds = parseInt(vDelay);
+    if (vSound) settings.videoSoundEnabled = vSound === 'true';
+    if (vPause) settings.videoPauseOnTouch = vPause === 'true';
+
+    // News
+    const nEnabled = document.getElementById('s-news-enabled').value;
+    const nIdle = document.getElementById('s-news-idle-delay').value;
+    const nRefresh = document.getElementById('s-news-refresh').value;
+    const nSpeed = document.getElementById('s-news-scroll-speed').value;
+    const nImages = document.getElementById('s-news-show-images').value;
+    if (nEnabled) settings.newsEnabled = nEnabled === 'true';
+    if (nIdle !== '') settings.newsIdleDelayMinutes = parseInt(nIdle);
+    if (nRefresh !== '') settings.newsRefreshIntervalMinutes = parseInt(nRefresh);
+    if (nSpeed !== '') settings.newsScrollSpeed = parseFloat(nSpeed);
+    if (nImages) settings.newsShowImages = nImages === 'true';
+
+    const checkedRegions = [...document.querySelectorAll('#s-news-regions input:checked')].map(c => c.value);
+    const checkedFeeds   = [...document.querySelectorAll('#s-news-feeds input:checked')].map(c => c.value);
+    if (checkedRegions.length) settings.newsEnabledRegions = checkedRegions;
+    if (checkedFeeds.length) settings.newsEnabledFeeds = checkedFeeds;
+
+    // Power
+    const pEnabled = document.getElementById('s-power-enabled').value;
+    const pStart = document.getElementById('s-power-start').value;
+    const pEnd = document.getElementById('s-power-end').value;
+    const pWakeWeekend = document.getElementById('s-power-wake-weekend').value;
+    const pGraceBefore = document.getElementById('s-power-grace-before').value;
+    const pGraceAfter = document.getElementById('s-power-grace-after').value;
+    const pGraceSleep = document.getElementById('s-power-grace-sleep').value;
+    const pGraceManual = document.getElementById('s-power-grace-manual').value;
+    if (pEnabled) settings.powerEnabled = pEnabled === 'true';
+    if (pStart) {
+      const [h, m] = pStart.split(':').map(Number);
+      settings.powerOfficeStartHour = h;
+      settings.powerOfficeStartMinute = m;
+    }
+    if (pEnd) {
+      const [h, m] = pEnd.split(':').map(Number);
+      settings.powerOfficeEndHour = h;
+      settings.powerOfficeEndMinute = m;
+    }
+    const selectedDays = [...document.querySelectorAll('#s-power-days .day-btn.selected')].map(b => parseInt(b.dataset.day));
+    if (selectedDays.length) settings.powerWorkingDays = selectedDays;
+    if (pWakeWeekend) settings.powerWakeForWeekendMeetings = pWakeWeekend === 'true';
+    if (pGraceBefore !== '') settings.powerGraceMinutesBefore = parseInt(pGraceBefore);
+    if (pGraceAfter !== '') settings.powerGraceMinutesAfter = parseInt(pGraceAfter);
+    if (pGraceSleep !== '') settings.powerGraceMinutesBeforeSleep = parseInt(pGraceSleep);
+    if (pGraceManual !== '') settings.powerGraceMinutesManualWake = parseInt(pGraceManual);
+
+    if (!Object.keys(settings).length) { alert('No settings changed.'); return; }
 
     const targets = roomId === '__all__' ? Object.keys(devices) : [roomId];
     for (const id of targets) {
       await sendCommand(id, { type: 'settings_update', settings });
     }
     closeSettingsModal();
-    log(`Settings pushed to ${targets.length} device(s)`);
+    log(`Settings pushed to ${targets.length} device(s): ${Object.keys(settings).join(', ')}`);
   };
 
   // ── Log strip ─────────────────────────────────────────────────
