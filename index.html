@@ -485,30 +485,52 @@
 
   // ── GitHub latest release check ───────────────────────────────
   async function fetchLatestRelease() {
-    if (!GITHUB_TOKEN) { log('GitHub PAT not loaded — update checks disabled'); return; }
+    if (!GITHUB_TOKEN) {
+      log('⚠ GitHub PAT not loaded — update checks disabled. Check Firestore admins doc.');
+      document.getElementById('latest-version').textContent = 'Latest: PAT missing';
+      return;
+    }
+    document.getElementById('latest-version').textContent = 'Latest: checking...';
     try {
       const res = await fetch('https://api.github.com/repos/multiplexintl/multiplex_meeting/releases/latest', {
         headers: { 'Authorization': `Bearer ${GITHUB_TOKEN}`, 'Accept': 'application/vnd.github+json' }
       });
       if (res.status === 401) {
         GITHUB_TOKEN = '';
-        log('GitHub PAT invalid — check admins Firestore doc');
+        document.getElementById('latest-version').textContent = 'Latest: PAT invalid';
+        log('⚠ GitHub PAT rejected (401) — update admins Firestore doc with valid PAT');
+        return;
+      }
+      if (res.status === 404) {
+        document.getElementById('latest-version').textContent = 'Latest: no releases';
+        log('GitHub: no releases found (404)');
+        return;
+      }
+      if (!res.ok) {
+        document.getElementById('latest-version').textContent = `Latest: error ${res.status}`;
+        log(`GitHub API error: HTTP ${res.status}`);
         return;
       }
       const data = await res.json();
       latestVersion = data.tag_name?.replace(/^v/, '') || null;
       const assets = data.assets || [];
+      log(`GitHub release ${data.tag_name}: ${assets.length} assets — ${assets.map(a=>a.name).join(', ')}`);
       // prod: APK without -staging suffix
       const prodAsset = assets.find(a => a.name.endsWith('.apk') && !a.name.includes('-staging'));
       // staging: APK with -staging suffix
       const stagingAsset = assets.find(a => a.name.includes('-staging') && a.name.endsWith('.apk'));
-      if (prodAsset) { latestAssetId = prodAsset.id; latestDownloadUrl = prodAsset.url; }
-      if (stagingAsset) { latestStagingAssetId = stagingAsset.id; latestStagingDownloadUrl = stagingAsset.url; }
-      const stagingTag = stagingAsset ? ' + staging' : '';
-      document.getElementById('latest-version').textContent = `Latest: v${latestVersion || '?'}${stagingTag}`;
-      log(`GitHub latest: v${latestVersion} — prod:${!!prodAsset} staging:${!!stagingAsset}`);
+      if (prodAsset) { latestAssetId = prodAsset.id; latestDownloadUrl = prodAsset.browser_download_url; }
+      if (stagingAsset) { latestStagingAssetId = stagingAsset.id; latestStagingDownloadUrl = stagingAsset.browser_download_url; }
+      const parts = [];
+      if (prodAsset) parts.push('prod ✓');
+      if (stagingAsset) parts.push('staging ✓');
+      if (!prodAsset) parts.push('prod ✗');
+      if (!stagingAsset) parts.push('staging ✗');
+      document.getElementById('latest-version').textContent = `Latest: v${latestVersion || '?'} (${parts.join(', ')})`;
+      log(`GitHub latest: v${latestVersion} — prodId:${latestAssetId} stagingId:${latestStagingAssetId}`);
       renderAll();
     } catch (e) {
+      document.getElementById('latest-version').textContent = 'Latest: fetch error';
       log(`GitHub check failed: ${e.message}`);
     }
   }
@@ -550,7 +572,7 @@
 
   function renderCard(d) {
     const online = isOnline(d);
-    const updating = d.updateStatus === 'updating' || d.updateStatus === 'installing';
+    const updating = d.updateStatus === 'downloading' || d.updateStatus === 'installing' || d.updateStatus === 'updating';
     const statusBadge = updating
       ? `<span class="badge badge-updating"><span class="dot"></span>Updating</span>`
       : online
@@ -588,11 +610,18 @@
 
     const safeId = escHtml(d.id);
 
-    const progressHtml = updating ? `
+    const hasUpdateActivity = updating || d.updateStatus === 'done' || d.updateStatus === 'error';
+    const progressPct = d.updateStatus === 'installing' ? 100
+      : d.updateStatus === 'done' ? 100
+      : d.downloadProgress || 0;
+    const progressColor = d.updateStatus === 'error' ? '#ff5252'
+      : d.updateStatus === 'done' ? '#00c896'
+      : '#00d4ff';
+    const progressHtml = hasUpdateActivity ? `
       <div class="progress-bar" style="display:block">
-        <div class="progress-fill" style="width:${d.downloadProgress || 30}%"></div>
+        <div class="progress-fill" style="width:${progressPct}%;background:${progressColor}"></div>
       </div>
-      <div class="update-msg" style="display:block">${escHtml(d.updateMessage || 'Updating...')}</div>
+      <div class="update-msg" style="display:block;color:${d.updateStatus === 'error' ? '#ff5252' : d.updateStatus === 'done' ? '#00c896' : '#8ea8bf'}">${escHtml(d.updateMessage || 'Updating...')}</div>
     ` : '';
 
     return `
