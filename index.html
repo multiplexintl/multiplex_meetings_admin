@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multiplex Meeting — Device Admin</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0d1b2a; color: #e0eaf5; min-height: 100vh; }
+
+    /* ── Login ── */
+    #login-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .login-card { background: #12263a; border: 1px solid #1f3d55; border-radius: 16px; padding: 36px 32px; width: 360px; max-width: 95vw; }
+    .login-card h1 { font-size: 20px; font-weight: 700; color: #00d4ff; margin-bottom: 6px; }
+    .login-card p { font-size: 13px; color: #8ea8bf; margin-bottom: 28px; }
+    .login-card .form-group { margin-bottom: 16px; }
+    .login-card label { display: block; font-size: 11px; color: #8ea8bf; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+    .login-card input { width: 100%; padding: 10px 12px; background: #0d1b2a; border: 1px solid #1a3347; border-radius: 8px; color: #e0eaf5; font-size: 14px; }
+    .login-card input:focus { outline: none; border-color: #00d4ff; }
+    #login-error { font-size: 12px; color: #ff5252; margin-top: 10px; min-height: 16px; }
+    #login-btn { width: 100%; padding: 11px; background: #00d4ff; color: #0d1b2a; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 8px; transition: opacity 0.2s; }
+    #login-btn:hover { opacity: 0.88; }
+    #login-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ── Dashboard ── */
+    #dashboard { display: none; }
+    header { background: #12263a; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1a3347; }
+    header h1 { font-size: 17px; font-weight: 600; color: #00d4ff; letter-spacing: 0.5px; }
+    .header-right { display: flex; align-items: center; gap: 14px; }
+    #header-status { font-size: 13px; color: #8ea8bf; }
+    #user-email { font-size: 12px; color: #4a6478; }
+    #signout-btn { padding: 6px 14px; background: #1a3347; color: #e0eaf5; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    #signout-btn:hover { background: #1f3d55; }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px; padding-bottom: 48px; }
+    .toolbar { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center; }
+    .btn { padding: 9px 18px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+    .btn:hover { opacity: 0.85; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: #00d4ff; color: #0d1b2a; }
+    .btn-success { background: #00c896; color: #0d1b2a; }
+    .btn-warning { background: #ffaa33; color: #0d1b2a; }
+    .btn-danger { background: #ff5252; color: #fff; }
+    .btn-ghost { background: #1a3347; color: #e0eaf5; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .stat { background: #12263a; border-radius: 10px; padding: 16px; border: 1px solid #1a3347; }
+    .stat-label { font-size: 11px; color: #8ea8bf; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .stat-value { font-size: 28px; font-weight: 700; }
+    .stat-value.green { color: #00c896; }
+    .stat-value.red { color: #ff5252; }
+    .stat-value.blue { color: #00d4ff; }
+    .stat-value.amber { color: #ffaa33; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .card { background: #12263a; border-radius: 12px; padding: 18px; border: 1px solid #1a3347; transition: border-color 0.2s; }
+    .card:hover { border-color: #1f3d55; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .room-name { font-size: 16px; font-weight: 700; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-online { background: rgba(0,200,150,0.15); color: #00c896; }
+    .badge-offline { background: rgba(255,82,82,0.15); color: #ff5252; }
+    .badge-updating { background: rgba(0,153,255,0.15); color: #0099ff; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .meta-item { display: flex; flex-direction: column; gap: 2px; }
+    .meta-key { font-size: 10px; color: #4a6478; text-transform: uppercase; letter-spacing: 0.8px; }
+    .meta-val { font-size: 13px; color: #e0eaf5; font-weight: 500; }
+    .meta-val.warn { color: #ffaa33; }
+    .meta-val.ok { color: #00c896; }
+    .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .card-actions .btn { padding: 7px 14px; font-size: 12px; }
+    .progress-bar { height: 4px; background: #1a3347; border-radius: 2px; margin-top: 10px; overflow: hidden; display: none; }
+    .progress-fill { height: 100%; background: #00d4ff; border-radius: 2px; transition: width 0.3s; }
+    .update-msg { font-size: 11px; color: #8ea8bf; margin-top: 6px; display: none; }
+    .empty { text-align: center; padding: 60px 20px; color: #4a6478; }
+    .empty h3 { font-size: 18px; margin-bottom: 8px; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #12263a; border-radius: 14px; padding: 24px; width: 420px; max-width: 95vw; border: 1px solid #1f3d55; }
+    .modal h2 { font-size: 16px; margin-bottom: 16px; color: #00d4ff; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 12px; color: #8ea8bf; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.8px; }
+    .form-group input, .form-group select { width: 100%; padding: 9px 12px; background: #0d1b2a; border: 1px solid #1a3347; border-radius: 8px; color: #e0eaf5; font-size: 14px; }
+    .form-group input:focus, .form-group select:focus { outline: none; border-color: #00d4ff; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    .last-seen { font-size: 11px; color: #4a6478; margin-top: 8px; }
+    .version-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: rgba(0,212,255,0.1); color: #00d4ff; }
+    .version-tag.outdated { background: rgba(255,170,51,0.1); color: #ffaa33; }
+    #log-strip { background: #0a1520; border-top: 1px solid #1a3347; padding: 8px 24px; font-size: 11px; color: #4a6478; font-family: monospace; min-height: 28px; position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; }
+  </style>
+</head>
+<body>
+
+<!-- ── Login page ── -->
+<div id="login-page">
+  <div class="login-card">
+    <h1>Multiplex Meeting</h1>
+    <p>Device Admin Panel — sign in to continue</p>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="login-email" placeholder="admin@example.com" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <div id="login-error"></div>
+    <button id="login-btn" onclick="doLogin()">Sign In</button>
+  </div>
+</div>
+
+<!-- ── Dashboard (hidden until auth) ── -->
+<div id="dashboard">
+  <header>
+    <h1>Multiplex Meeting — Device Admin</h1>
+    <div class="header-right">
+      <span id="header-status">Connecting...</span>
+      <span id="user-email"></span>
+      <button id="signout-btn" onclick="doSignOut()">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="stats" id="stats">
+      <div class="stat"><div class="stat-label">Total Devices</div><div class="stat-value blue" id="stat-total">—</div></div>
+      <div class="stat"><div class="stat-label">Online</div><div class="stat-value green" id="stat-online">—</div></div>
+      <div class="stat"><div class="stat-label">Offline</div><div class="stat-value red" id="stat-offline">—</div></div>
+      <div class="stat"><div class="stat-label">Needs Update</div><div class="stat-value amber" id="stat-outdated">—</div></div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="pushUpdateAll()">⬆ Update All Devices</button>
+      <button class="btn btn-ghost" onclick="pingAll()">📡 Ping All</button>
+      <button class="btn btn-ghost" onclick="openSettingsModal(null)">⚙ Push Settings to All</button>
+      <button class="btn btn-ghost" onclick="refreshDevices()">↻ Refresh</button>
+      <button class="btn btn-ghost" onclick="clearPat()" title="Clear stored GitHub token">🔑 Clear PAT</button>
+      <span id="latest-version" style="font-size:12px;color:#8ea8bf;margin-left:8px;">Latest: checking...</span>
+    </div>
+
+    <div class="grid" id="device-grid">
+      <div class="empty"><h3>Loading devices...</h3><p>Connecting to Firebase</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <h2>⚙ Push Settings</h2>
+    <input type="hidden" id="settings-room-id">
+    <div class="form-group">
+      <label>Theme</label>
+      <select id="s-theme">
+        <option value="">— no change —</option>
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Kiosk Mode</label>
+      <select id="s-kiosk">
+        <option value="">— no change —</option>
+        <option value="true">Enable</option>
+        <option value="false">Disable</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Video Screensaver</label>
+      <select id="s-video">
+        <option value="">— no change —</option>
+        <option value="true">Enable</option>
+        <option value="false">Disable</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>News Screensaver</label>
+      <select id="s-news">
+        <option value="">— no change —</option>
+        <option value="true">Enable</option>
+        <option value="false">Disable</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Panel Idle (minutes, blank = no change)</label>
+      <input type="number" id="s-idle" min="1" max="30" placeholder="e.g. 5">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeSettingsModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="pushSettings()">Push Settings</button>
+    </div>
+  </div>
+</div>
+
+<div id="log-strip">Ready.</div>
+
+<!-- Firebase SDKs -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+    from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
+  import { getFirestore, collection, doc, onSnapshot, setDoc, serverTimestamp }
+    from "https://www.gstatic.com/firebasejs/11.7.1/firebase-firestore.js";
+
+  // ── Firebase config ───────────────────────────────────────────
+  const firebaseConfig = {
+    apiKey: "AIzaSyA9fFSLmR6XzjOf7DvjITR2a3wsjQkzXeo",
+    projectId: "multiplex-meeting",
+    storageBucket: "multiplex-meeting.firebasestorage.app",
+    appId: "1:520347064693:android:5b858d50de62878b0b5b3c"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // ── State ─────────────────────────────────────────────────────
+  let devices = {};
+  let latestVersion = null;
+  let latestAssetId = null;
+  let latestDownloadUrl = null;
+  let devicesUnsub = null;
+
+  // ── Auth ──────────────────────────────────────────────────────
+  window.doLogin = async () => {
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    const btn = document.getElementById('login-btn');
+    const errEl = document.getElementById('login-error');
+    errEl.textContent = '';
+    btn.disabled = true;
+    btn.textContent = 'Signing in...';
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (e) {
+      errEl.textContent = friendlyAuthError(e.code);
+      btn.disabled = false;
+      btn.textContent = 'Sign In';
+    }
+  };
+
+  window.doSignOut = async () => {
+    if (devicesUnsub) { devicesUnsub(); devicesUnsub = null; }
+    await signOut(auth);
+  };
+
+  // Enter key submits login form
+  document.getElementById('login-password').addEventListener('keydown', e => {
+    if (e.key === 'Enter') window.doLogin();
+  });
+  document.getElementById('login-email').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('login-password').focus();
+  });
+
+  function friendlyAuthError(code) {
+    switch (code) {
+      case 'auth/invalid-credential':
+      case 'auth/wrong-password':
+      case 'auth/user-not-found': return 'Invalid email or password.';
+      case 'auth/too-many-requests': return 'Too many attempts. Try again later.';
+      case 'auth/network-request-failed': return 'Network error. Check connection.';
+      default: return `Sign-in failed (${code})`;
+    }
+  }
+
+  onAuthStateChanged(auth, user => {
+    if (user) {
+      document.getElementById('login-page').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      document.getElementById('user-email').textContent = user.email;
+      startDashboard();
+    } else {
+      document.getElementById('login-page').style.display = 'flex';
+      document.getElementById('dashboard').style.display = 'none';
+      document.getElementById('login-btn').disabled = false;
+      document.getElementById('login-btn').textContent = 'Sign In';
+      devices = {};
+    }
+  });
+
+  function startDashboard() {
+    fetchLatestRelease();
+    if (devicesUnsub) devicesUnsub();
+    devicesUnsub = onSnapshot(collection(db, 'devices'), (snap) => {
+      snap.docs.forEach(d => { devices[d.id] = { id: d.id, ...d.data() }; });
+      snap.docChanges().forEach(change => {
+        if (change.type === 'removed') delete devices[change.doc.id];
+      });
+      renderAll();
+      document.getElementById('header-status').textContent = `${Object.keys(devices).length} devices • Live`;
+    }, err => {
+      log(`Firestore error: ${err.message}`);
+    });
+    setInterval(renderAll, 30000);
+  }
+
+  // ── GitHub latest release check ───────────────────────────────
+  let GITHUB_TOKEN = localStorage.getItem('gh_pat') || '';
+
+  function ensureToken() {
+    if (GITHUB_TOKEN) return true;
+    const t = prompt('Enter GitHub Personal Access Token (stored in browser localStorage only):');
+    if (!t) return false;
+    GITHUB_TOKEN = t.trim();
+    localStorage.setItem('gh_pat', GITHUB_TOKEN);
+    return true;
+  }
+
+  async function fetchLatestRelease() {
+    if (!ensureToken()) { log('GitHub PAT required for update checks'); return; }
+    try {
+      const res = await fetch('https://api.github.com/repos/multiplexintl/multiplex_meeting/releases/latest', {
+        headers: { 'Authorization': `Bearer ${GITHUB_TOKEN}`, 'Accept': 'application/vnd.github+json' }
+      });
+      if (res.status === 401) {
+        localStorage.removeItem('gh_pat');
+        GITHUB_TOKEN = '';
+        log('GitHub PAT invalid — cleared. Click Refresh to re-enter.');
+        return;
+      }
+      const data = await res.json();
+      latestVersion = data.tag_name?.replace(/^v/, '') || null;
+      const apkAsset = data.assets?.find(a => a.name.endsWith('.apk'));
+      if (apkAsset) {
+        latestAssetId = apkAsset.id;
+        latestDownloadUrl = apkAsset.url;
+      }
+      document.getElementById('latest-version').textContent = `Latest: v${latestVersion || '?'}`;
+      log(`GitHub latest: v${latestVersion}`);
+      renderAll();
+    } catch (e) {
+      log(`GitHub check failed: ${e.message}`);
+    }
+  }
+
+  // ── Render ────────────────────────────────────────────────────
+  function renderAll() {
+    const list = Object.values(devices).sort((a,b) => (a.roomName||a.id).localeCompare(b.roomName||b.id));
+    const grid = document.getElementById('device-grid');
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty"><h3>No devices connected yet</h3><p>Devices appear here once they send their first heartbeat</p></div>';
+      updateStats(0, 0, 0, 0);
+      return;
+    }
+
+    const online = list.filter(isOnline);
+    const offline = list.filter(d => !isOnline(d));
+    const outdated = list.filter(d => isOnline(d) && latestVersion && d.appVersion !== latestVersion);
+
+    updateStats(list.length, online.length, offline.length, outdated.length);
+    grid.innerHTML = list.map(renderCard).join('');
+  }
+
+  function updateStats(total, online, offline, outdated) {
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-online').textContent = online;
+    document.getElementById('stat-offline').textContent = offline;
+    document.getElementById('stat-outdated').textContent = outdated;
+  }
+
+  function isOnline(d) {
+    if (!d.lastSeenAt) return false;
+    const ts = d.lastSeenAt.toDate ? d.lastSeenAt.toDate() : new Date(d.lastSeenAt);
+    return (Date.now() - ts.getTime()) < 2 * 60 * 1000;
+  }
+
+  function escHtml(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function renderCard(d) {
+    const online = isOnline(d);
+    const updating = d.updateStatus === 'updating' || d.updateStatus === 'installing';
+    const statusBadge = updating
+      ? `<span class="badge badge-updating"><span class="dot"></span>Updating</span>`
+      : online
+        ? `<span class="badge badge-online"><span class="dot"></span>Online</span>`
+        : `<span class="badge badge-offline"><span class="dot"></span>Offline</span>`;
+
+    const versionOutdated = latestVersion && d.appVersion && d.appVersion !== latestVersion;
+    const versionTag = d.appVersion
+      ? `<span class="version-tag ${versionOutdated ? 'outdated' : ''}">v${escHtml(d.appVersion)}</span>`
+      : '<span style="color:#4a6478">—</span>';
+
+    const lastSeen = d.lastSeenAt
+      ? timeAgo(d.lastSeenAt.toDate ? d.lastSeenAt.toDate() : new Date(d.lastSeenAt))
+      : 'never';
+
+    const battery = d.batteryLevel >= 0 ? `${d.batteryLevel}%` : '—';
+    const batteryClass = d.batteryLevel < 20 ? 'warn' : 'ok';
+
+    const safeId = escHtml(d.id);
+
+    const progressHtml = updating ? `
+      <div class="progress-bar" style="display:block">
+        <div class="progress-fill" style="width:${d.downloadProgress || 30}%"></div>
+      </div>
+      <div class="update-msg" style="display:block">${escHtml(d.updateMessage || 'Updating...')}</div>
+    ` : '';
+
+    return `
+      <div class="card">
+        <div class="card-header">
+          <span class="room-name">${escHtml(d.roomName || d.id)}</span>
+          ${statusBadge}
+        </div>
+        <div class="meta">
+          <div class="meta-item"><span class="meta-key">Version</span><span class="meta-val">${versionTag}</span></div>
+          <div class="meta-item"><span class="meta-key">Battery</span><span class="meta-val ${batteryClass}">${battery}</span></div>
+          <div class="meta-item"><span class="meta-key">Screen</span><span class="meta-val">${d.isScreenOn ? 'On' : 'Off'}</span></div>
+          <div class="meta-item"><span class="meta-key">SignalR</span><span class="meta-val ${d.isConnected ? 'ok' : 'warn'}">${d.isConnected ? 'Connected' : 'Disconnected'}</span></div>
+        </div>
+        ${progressHtml}
+        <div class="card-actions">
+          <button class="btn btn-success" onclick="pushUpdateRoom('${safeId}')">⬆ Update</button>
+          <button class="btn btn-ghost" onclick="openSettingsModal('${safeId}')">⚙ Settings</button>
+          <button class="btn btn-ghost" onclick="pingRoom('${safeId}')">📡 Ping</button>
+        </div>
+        <div class="last-seen">Last seen: ${lastSeen}</div>
+      </div>
+    `;
+  }
+
+  function timeAgo(date) {
+    const s = Math.floor((Date.now() - date.getTime()) / 1000);
+    if (s < 60) return `${s}s ago`;
+    if (s < 3600) return `${Math.floor(s/60)}m ago`;
+    if (s < 86400) return `${Math.floor(s/3600)}h ago`;
+    return `${Math.floor(s/86400)}d ago`;
+  }
+
+  // ── Commands ──────────────────────────────────────────────────
+  async function sendCommand(roomId, payload) {
+    await setDoc(doc(db, 'commands', roomId), {
+      ...payload,
+      sentAt: serverTimestamp(),
+      processedAt: null,
+    });
+    log(`Command '${payload.type}' sent to ${roomId}`);
+  }
+
+  window.pushUpdateRoom = async (roomId) => {
+    if (!latestDownloadUrl) { alert('No release found on GitHub. Check PAT and repo.'); return; }
+    if (!confirm(`Update ${roomId} to v${latestVersion}?`)) return;
+    await sendCommand(roomId, {
+      type: 'ota_update',
+      version: latestVersion,
+      downloadUrl: latestDownloadUrl,
+      assetId: latestAssetId,
+    });
+  };
+
+  window.pushUpdateAll = async () => {
+    if (!latestDownloadUrl) { alert('No release found on GitHub.'); return; }
+    const onlineRooms = Object.values(devices).filter(isOnline);
+    if (!onlineRooms.length) { alert('No online devices.'); return; }
+    if (!confirm(`Push v${latestVersion} to ALL ${onlineRooms.length} online device(s)?`)) return;
+    for (const d of onlineRooms) {
+      await sendCommand(d.id, {
+        type: 'ota_update',
+        version: latestVersion,
+        downloadUrl: latestDownloadUrl,
+        assetId: latestAssetId,
+      });
+    }
+    log(`Update pushed to ${onlineRooms.length} devices`);
+  };
+
+  window.pingRoom = async (roomId) => {
+    await sendCommand(roomId, { type: 'ping' });
+  };
+
+  window.pingAll = async () => {
+    for (const id of Object.keys(devices)) await sendCommand(id, { type: 'ping' });
+    log(`Pinged ${Object.keys(devices).length} devices`);
+  };
+
+  window.refreshDevices = () => { fetchLatestRelease(); log('Refreshed'); };
+  window.clearPat = () => {
+    localStorage.removeItem('gh_pat');
+    GITHUB_TOKEN = '';
+    log('GitHub PAT cleared — will prompt on next update check');
+  };
+
+  // ── Settings modal ────────────────────────────────────────────
+  window.openSettingsModal = (roomId) => {
+    document.getElementById('settings-room-id').value = roomId || '__all__';
+    document.getElementById('settings-modal').classList.add('show');
+  };
+  window.closeSettingsModal = () => {
+    document.getElementById('settings-modal').classList.remove('show');
+  };
+  window.pushSettings = async () => {
+    const roomId = document.getElementById('settings-room-id').value;
+    const settings = {};
+    const theme = document.getElementById('s-theme').value;
+    const kiosk = document.getElementById('s-kiosk').value;
+    const video = document.getElementById('s-video').value;
+    const news = document.getElementById('s-news').value;
+    const idle = document.getElementById('s-idle').value;
+    if (theme) settings.theme = theme;
+    if (kiosk) settings.kioskEnabled = kiosk === 'true';
+    if (video) settings.videoEnabled = video === 'true';
+    if (news) settings.newsEnabled = news === 'true';
+    if (idle) settings.panelIdleMinutes = parseInt(idle);
+    if (!Object.keys(settings).length) { alert('No settings selected.'); return; }
+
+    const targets = roomId === '__all__' ? Object.keys(devices) : [roomId];
+    for (const id of targets) {
+      await sendCommand(id, { type: 'settings_update', settings });
+    }
+    closeSettingsModal();
+    log(`Settings pushed to ${targets.length} device(s)`);
+  };
+
+  // ── Log strip ─────────────────────────────────────────────────
+  function log(msg) {
+    const now = new Date().toLocaleTimeString();
+    document.getElementById('log-strip').textContent = `[${now}] ${msg}`;
+  }
+  window.log = log;
+</script>
+</body>
+</html>
