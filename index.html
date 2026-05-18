@@ -107,6 +107,32 @@
     .version-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: rgba(0,212,255,0.1); color: #00d4ff; }
     .version-tag.outdated { background: rgba(255,170,51,0.1); color: #ffaa33; }
     #log-strip { background: #0a1520; border-top: 1px solid #1a3347; padding: 8px 24px; font-size: 11px; color: #4a6478; font-family: monospace; min-height: 28px; position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; }
+
+    /* ── OTA progress modal ── */
+    #ota-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 200; align-items: center; justify-content: center; }
+    #ota-modal.show { display: flex; }
+    .ota-card { background: #12263a; border-radius: 18px; width: 440px; max-width: 95vw; padding: 36px 32px; border: 1.5px solid #1f3d55; box-shadow: 0 0 60px rgba(0,212,255,0.12), 0 16px 48px rgba(0,0,0,0.6); }
+    .ota-card h2 { font-size: 18px; font-weight: 800; color: #e0eaf5; margin-bottom: 6px; letter-spacing: -0.3px; }
+    .ota-card .ota-room { font-size: 12px; color: #8ea8bf; margin-bottom: 24px; }
+    .ota-status-icon { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; margin: 0 auto 20px; }
+    .ota-status-icon.downloading { background: rgba(0,212,255,0.12); border: 1.5px solid rgba(0,212,255,0.3); }
+    .ota-status-icon.installing { background: rgba(0,153,255,0.12); border: 1.5px solid rgba(0,153,255,0.3); }
+    .ota-status-icon.done { background: rgba(0,200,150,0.12); border: 1.5px solid rgba(0,200,150,0.3); }
+    .ota-status-icon.error { background: rgba(255,82,82,0.12); border: 1.5px solid rgba(255,82,82,0.3); }
+    .ota-message { font-size: 13px; color: #8ea8bf; text-align: center; margin-bottom: 20px; min-height: 18px; }
+    .ota-progress-track { height: 8px; background: #1a3347; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+    .ota-progress-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease, background 0.3s; }
+    .ota-pct { font-size: 12px; font-weight: 700; text-align: right; margin-bottom: 20px; }
+    .ota-devices-list { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+    .ota-device-row { background: #0d1b2a; border-radius: 8px; padding: 10px 14px; border: 1px solid #1a3347; }
+    .ota-device-name { font-size: 13px; font-weight: 600; color: #e0eaf5; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .ota-device-bar-track { height: 5px; background: #1a3347; border-radius: 3px; overflow: hidden; }
+    .ota-device-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease, background 0.3s; }
+    .ota-device-msg { font-size: 10px; color: #4a6478; margin-top: 5px; }
+    #ota-close-btn { width: 100%; padding: 11px; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; background: #1a3347; color: #e0eaf5; display: none; }
+    #ota-close-btn:hover { background: #1f3d55; }
+    .ota-spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(0,212,255,0.2); border-top-color: #00d4ff; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
@@ -359,6 +385,17 @@
   </div>
 </div>
 
+<!-- ── OTA Progress Modal ── -->
+<div id="ota-modal">
+  <div class="ota-card">
+    <div id="ota-icon" class="ota-status-icon downloading" style="text-align:center">⬇️</div>
+    <h2 style="text-align:center" id="ota-title">Pushing Update</h2>
+    <div class="ota-room" id="ota-subtitle" style="text-align:center">Sending to devices...</div>
+    <div id="ota-devices-list" class="ota-devices-list"></div>
+    <button id="ota-close-btn" onclick="closeOtaModal()">Done</button>
+  </div>
+</div>
+
 <div id="log-strip">Ready.</div>
 
 <!-- Firebase SDKs -->
@@ -552,6 +589,7 @@
 
     updateStats(list.length, online.length, offline.length, outdated.length);
     grid.innerHTML = list.map(renderCard).join('');
+    if (window._renderOtaModal && Object.keys(otaActive || {}).length) window._renderOtaModal();
   }
 
   function updateStats(total, online, offline, outdated) {
@@ -685,13 +723,14 @@
       alert(`No ${asset.label} APK found in GitHub release v${latestVersion}. Run: make release-${asset.label === 'staging' ? 'staging' : 'all'}`);
       return;
     }
-    if (!confirm(`Update ${roomId} (${asset.label}) to v${latestVersion}?`)) return;
+    if (!confirm(`Update ${d.roomName || roomId} (${asset.label}) to v${latestVersion}?`)) return;
     await sendCommand(roomId, {
       type: 'ota_update',
       version: latestVersion,
       downloadUrl: asset.url,
       assetId: asset.id,
     });
+    openOtaModal([roomId], latestVersion);
   };
 
   window.pushUpdateAll = async () => {
@@ -701,6 +740,7 @@
     const prodCount = onlineRooms.filter(d => d.flavor !== 'staging').length;
     const stagingCount = onlineRooms.filter(d => d.flavor === 'staging').length;
     if (!confirm(`Push v${latestVersion} to ALL ${onlineRooms.length} online device(s)?\n(${prodCount} prod, ${stagingCount} staging — each gets its own APK)`)) return;
+    const pushed = [];
     for (const d of onlineRooms) {
       const asset = assetForDevice(d);
       if (!asset.url) { log(`Skipping ${d.id} — no ${asset.label} APK in release`); continue; }
@@ -710,8 +750,10 @@
         downloadUrl: asset.url,
         assetId: asset.id,
       });
+      pushed.push(d.id);
     }
-    log(`Update pushed to ${onlineRooms.length} devices`);
+    if (pushed.length) openOtaModal(pushed, latestVersion);
+    log(`Update pushed to ${pushed.length} devices`);
   };
 
   window.pingRoom = async (roomId) => {
@@ -869,6 +911,70 @@
     closeSettingsModal();
     log(`Settings pushed to ${targets.length} device(s): ${Object.keys(settings).join(', ')}`);
   };
+
+  // ── OTA progress modal ────────────────────────────────────────
+  let otaActive = {};
+
+  window.openOtaModal = function(roomIds, version) {
+    otaActive = {};
+    roomIds.forEach(id => { otaActive[id] = { version }; });
+    _renderOtaModal();
+    document.getElementById('ota-modal').classList.add('show');
+    document.getElementById('ota-close-btn').style.display = 'none';
+  };
+
+  window.closeOtaModal = function() {
+    document.getElementById('ota-modal').classList.remove('show');
+    otaActive = {};
+  };
+
+  function _otaColor(status) {
+    if (status === 'done') return '#00c896';
+    if (status === 'error') return '#ff5252';
+    if (status === 'installing') return '#0099ff';
+    return '#00d4ff';
+  }
+
+  function _renderOtaModal() {
+    const ids = Object.keys(otaActive);
+    if (!ids.length) return;
+    const allSettled = ids.every(id => { const s = devices[id]?.updateStatus; return s === 'done' || s === 'error'; });
+    const allDone = ids.every(id => devices[id]?.updateStatus === 'done');
+    const anyError = ids.some(id => devices[id]?.updateStatus === 'error');
+    const titleEl = document.getElementById('ota-title');
+    const subEl = document.getElementById('ota-subtitle');
+    const iconEl = document.getElementById('ota-icon');
+    const closeBtn = document.getElementById('ota-close-btn');
+    if (allSettled) {
+      titleEl.textContent = allDone ? 'Update Complete' : 'Update Finished';
+      subEl.textContent = `${ids.filter(id => devices[id]?.updateStatus === 'done').length}/${ids.length} succeeded`;
+      iconEl.className = `ota-status-icon ${allDone ? 'done' : 'error'}`;
+      iconEl.textContent = allDone ? '✅' : '⚠️';
+      closeBtn.style.display = 'block';
+    } else {
+      const inProg = ids.filter(id => { const s = devices[id]?.updateStatus; return s === 'downloading' || s === 'installing'; }).length;
+      titleEl.textContent = 'Pushing Update';
+      subEl.textContent = `${inProg} of ${ids.length} device(s) in progress`;
+      iconEl.className = 'ota-status-icon downloading';
+      iconEl.innerHTML = '<span class="ota-spinner"></span>';
+      closeBtn.style.display = 'none';
+    }
+    const listEl = document.getElementById('ota-devices-list');
+    listEl.innerHTML = ids.map(id => {
+      const d = devices[id] || {};
+      const status = d.updateStatus || 'pending';
+      const pct = (status === 'installing' || status === 'done') ? 100 : (d.downloadProgress || 0);
+      const color = _otaColor(status);
+      const pctLabel = status === 'installing' ? 'Installing...' : status === 'done' ? '100%' : status === 'error' ? 'Failed' : `${pct}%`;
+      const msg = d.updateMessage || (status === 'pending' ? 'Waiting...' : status);
+      return `<div class="ota-device-row">
+        <div class="ota-device-name"><span>${escHtml(d.roomName || id)}</span><span style="font-size:11px;color:${color};font-weight:700">${pctLabel}</span></div>
+        <div class="ota-device-bar-track"><div class="ota-device-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+        <div class="ota-device-msg">${escHtml(msg)}</div>
+      </div>`;
+    }).join('');
+  }
+  window._renderOtaModal = _renderOtaModal;
 
   // ── Log strip ─────────────────────────────────────────────────
   function log(msg) {
